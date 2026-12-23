@@ -1,0 +1,47 @@
+info:
+  name: traefik_version_scan
+  author: yassin_selmi
+  severity: 3
+  description: Traefik version scan - detects Traefik via the /api/version endpoint when its API is exposed without authentication and reports its version.
+  reference:
+    - https://traefik.io/
+    - https://doc.traefik.io/traefik/operations/api/
+  profiles:
+    - scan
+    - http
+    - traefik
+    - info_severity
+
+payloads:
+  - library: http
+    steps:
+      - method: get
+        timeout: 3
+        headers:
+          User-Agent: "{user_agent}"
+        allow_redirects: false
+        ssl: false
+        url:
+          nettacker_fuzzer:
+            input_format: "{{schema}}://{target}:{{ports}}/api/version"
+            prefix: ""
+            suffix: ""
+            interceptors:
+            data:
+              schema:
+                - "http"
+                - "https"
+              ports:
+                - 80
+                - 443
+                - 8080
+        response:
+          condition_type: and
+          conditions:
+            status_code:
+              regex: "200"
+              reverse: false
+            content:
+              regex: '"Version"\s*:\s*"([^"]+)"\s*,\s*"Codename"\s*:\s*"[^"]+"'
+              reverse: false
+          log: "response_dependent['content']"
